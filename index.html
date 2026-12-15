@@ -114,6 +114,12 @@ article:last-child{padding-bottom:0}
           <button data-type="qrcode" aria-pressed="true">QR code</button>
           <button data-type="code128" aria-pressed="false">Barcode · Code 128</button>
         </div>
+        <div class="row" id="versionRow">
+          <label for="qrVersion">QR version</label>
+          <select class="grow" id="qrVersion">
+            <option value="">Auto · smallest that fits</option>
+          </select>
+        </div>
         <div class="row">
           <select class="grow" id="templates" aria-label="Load saved template"><option value="">Saved templates</option></select>
           <button id="save">Save template</button><button id="delete" hidden>Delete</button>
@@ -202,9 +208,9 @@ const templates = load('templates', []);
 const entries = load('history', []);
 $('remember').checked = load('remember', true);
 $('remember').onchange = () => store('remember', $('remember').checked);
-function record(action, format, text) {
+function record(action, format, text, version) {
   if (!$('remember').checked) return;
-  entries.unshift({action, format, text, at:Date.now()});
+  entries.unshift({action, format, text, version, at:Date.now()});
   entries.splice(50);
   store('history', entries);
 }
@@ -228,8 +234,17 @@ function resetOutput() {
   $('download').disabled = $('copy').disabled = true;
   $('stamp').textContent = 'Generate to capture the current date and time.';
 }
+const qrVersion = $('qrVersion');
+for (let version = 1; version <= 40; version++) {
+  const size = 17 + 4 * version;
+  qrVersion.add(new Option(`Version ${version} · ${size} × ${size}`, String(version)));
+}
+function formatLabel(format, version) {
+  return version ? `${format} · V${version}` : format;
+}
 function setType(value) {
   resetOutput();
+  $('versionRow').hidden = value !== 'qrcode';
   type = value;
   for (const button of types) button.setAttribute('aria-pressed', button.dataset.type === value);
 }
@@ -251,13 +266,13 @@ function renderHistory() {
   entries.forEach((item, index) => {
     const article = document.createElement('article');
     const meta = document.createElement('small');
-    meta.textContent = `${item.action} · ${item.format} · ${new Date(item.at).toLocaleString()}`;
+    meta.textContent = `${item.action} · ${formatLabel(item.format, item.version)} · ${new Date(item.at).toLocaleString()}`;
     const text = document.createElement('pre');
     text.className = 'payload';
     text.textContent = item.text;
     const controls = document.createElement('div');
     controls.className = 'row';
-    controls.append(button('Copy', () => copyText(item.text)), button('Use in Create', () => reuse(item.text, item.format)), button('Remove', () => {
+    controls.append(button('Copy', () => copyText(item.text)), button('Use in Create', () => reuse(item.text, item.format, item.version)), button('Remove', () => {
       entries.splice(index, 1);
       store('history', entries);
       renderHistory();
@@ -346,6 +361,7 @@ function refreshTemplates(selected = '') {
 }
 function apply(item) {
   setType(item.type);
+  qrVersion.value = item.version ?? '';
   $('text').value = item.text;
   $('expand').checked = item.expand;
   $('variables').replaceChildren();
@@ -367,6 +383,7 @@ $('save').onclick = () => {
   const index = templates.findIndex(t => t.name === name);
   if (index >= 0 && !confirm(`Replace “${name}”?`)) return;
   const item = {name, type, text:$('text').value, expand:$('expand').checked, vars};
+  if (type === 'qrcode') item.version = qrVersion.value;
   if (index >= 0) templates[index] = item;
   else templates.push(item);
   store('templates', templates);
@@ -406,11 +423,17 @@ function generate() {
     if (!window.bwipjs) throw Error('The generator did not load. Check your connection and reload.');
     const canvas = document.createElement('canvas');
     canvas.className = qr ? 'qr' : 'barcode';
+    const version = qr ? qrVersion.value : '';
+    const options = qr ? {eclevel:'M', scale:8, padding:10} : {height:22, scale:3, padding:14};
+    if (version) options.version = version;
     try {
-      bwipjs.toCanvas(canvas, {bcid:type, text, scale:qr ? 8 : 3, backgroundcolor:'FFFFFF', padding:qr ? 10 : 14, ...(qr ? {eclevel:'M'} : {height:22})});
-    } catch { throw Error('Could not encode this text. Try a shorter value or a different format.'); }
+      bwipjs.toCanvas(canvas, {bcid:type, text, backgroundcolor:'FFFFFF', ...options});
+    } catch {
+      if (version) throw Error(`Could not encode this text in QR version ${version}. Choose Auto or a larger version.`);
+      throw Error('Could not encode this text. Try a shorter value or a different format.');
+    }
     $('stage').replaceChildren(canvas);
-    $('format').textContent = names[type];
+    $('format').textContent = formatLabel(names[type], version);
     $('encoded').hidden = false;
     $('encoded').textContent = text;
     $('stamp').textContent = `Captured ${now.toLocaleString()} · Generate again to refresh.`;
@@ -423,7 +446,7 @@ function generate() {
       link.click();
     };
     $('createError').hidden = true;
-    record('Created', names[type], text);
+    record('Created', names[type], text, version);
     if (matchMedia('(max-width:780px)').matches) $('output').scrollIntoView({block:'nearest'});
   } catch (error) {
     $('createError').textContent = error.message;
@@ -431,8 +454,8 @@ function generate() {
   }
 }
 $('generate').onclick = generate;
-function reuse(text, format) {
-  apply({text, type:format === names.code128 ? 'code128' : 'qrcode', expand:false, vars:[]});
+function reuse(text, format, version) {
+  apply({text, version, type:format === names.code128 ? 'code128' : 'qrcode', expand:false, vars:[]});
   show('create');
   generate();
 }
