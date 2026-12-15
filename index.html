@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Code Desk · QR &amp; Barcode</title>
+<script defer src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#162f32;--muted:#54696d;--line:#d8e2e1;--accent:#006c60;--mint:#e2f5ee;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{max-width:1100px;margin:auto;padding:0 24px}
+header .wrap,.row,.actions,nav,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .wrap,.between{justify-content:space-between}
+header .wrap{min-height:76px;padding-block:12px}
+.brand{font-size:21px;letter-spacing:-.8px;font-weight:760}
+.brand svg{background:var(--accent);padding:8px;border-radius:11px;width:40px;height:40px}
+nav,.switch{display:flex;gap:4px;background:#f0f4f3;border-radius:12px;padding:4px}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:10px 12px;min-width:0;max-width:100%}
+button{cursor:pointer;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover:not(:disabled){background:#eff7f4;border-color:#a4c3ba}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #60c9b2;outline-offset:2px}
+nav button,.switch button{background:none;border-color:transparent;color:var(--muted);padding:8px 18px;flex:1;white-space:nowrap}
+nav [aria-pressed=true],.switch [aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #203c3920}
+svg{width:18px;height:18px;flex:none}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4vw,38px);letter-spacing:-1.4px;line-height:1.2;margin:40px 0 8px}
+h2{font-size:18px;letter-spacing:-.4px}
+p,small,.hint{color:var(--muted)}
+small,.hint{font-size:13px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin:26px 0}
+.card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 9px #14342e05;padding:24px;min-width:0}
+.stack{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+label,.label,summary{font-size:14px;font-weight:650}
+summary{cursor:pointer}
+summary:hover,.link{color:var(--accent)}
+.link{padding:5px;background:transparent;border-color:transparent;font-size:13px}
+.primary{background:var(--accent);color:white;border-color:transparent;padding:12px 18px}
+.primary:hover:not(:disabled){background:#005349}
+.grow,.actions button{flex:1}
+textarea{display:block;width:100%;resize:vertical;min-height:112px;margin:6px 0;font:15px/1.65 var(--mono)}
+code,pre{font:14px/1.6 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button,.badge{font:13px var(--mono);background:var(--mint);border:none;color:#005b50;padding:7px 9px;border-radius:7px}
+.badge{font:600 12px system-ui}
+.rules{border-block:1px solid var(--line);padding:15px 0}
+.vars{display:grid;grid-template-columns:1fr 1.3fr auto auto;gap:6px;margin:9px 0}
+.vars input{width:100%;font:14px var(--mono)}
+.vars button{padding:7px}
+#templates{width:100px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background-color:#f3f7f6;background-image:radial-gradient(#cfddda .85px,transparent .9px);background-size:14px 14px;border-radius:13px;min-height:320px;padding:22px;text-align:center;overflow:hidden}
+canvas{display:block;max-width:100%;height:auto;box-shadow:0 4px 16px #1d3e3910;border-radius:4px;image-rendering:pixelated}
+canvas.qr{width:260px}
+video{width:100%;max-height:440px;background:#102729;border-radius:12px}
+.payload{background:#f4f7f6;max-height:220px;overflow:auto;padding:13px;border-radius:9px;user-select:all}
+.error{color:#a73328;font-size:14px;overflow-wrap:anywhere}
+footer{padding:4px 0 30px;text-align:center;color:var(--muted);font-size:13px}
+#historyCard{margin:26px 0}
+article{border-top:1px solid var(--line);padding:16px 0;display:grid;gap:10px}
+article:last-child{padding-bottom:0}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:10px;background:var(--ink);color:white;padding:11px 20px;width:max-content;max-width:90vw;pointer-events:none}
+#notice:empty{display:none}
+#storageWarning{margin-top:15px}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 15px}.card{padding:17px}h1{margin-top:26px}.stage{min-height:240px}input,textarea,select,.vars input{font-size:16px}}
+@media(max-width:570px){header .wrap{justify-content:center}nav{width:100%}nav button,.switch button{padding:8px 6px}.vars{grid-template-columns:1fr 1fr auto auto}.vars input{padding:8px}.actions button{padding-inline:7px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" aria-hidden="true"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 13v5h4v4m4-10v4m0 3v4m-10-1h3"/></svg>Code Desk</div>
+  <nav aria-label="Tools">
+    <button data-page="create" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16"/></svg>Create</button>
+    <button data-page="scan" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20"/></svg>Scan</button>
+    <button data-page="history" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-7L3 8m0-6v6h6m3-1v6l4 2"/></svg>History</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <p id="storageWarning" class="error" role="alert" hidden>Browser storage unavailable or full. Changes may only last for this session.</p>
+  <section id="create">
+    <h1>Create a code</h1><p>Turn text, a file, or a reusable template into a QR code or barcode.</p>
+    <div class="grid">
+      <div class="card stack">
+        <div class="switch" role="group" aria-label="Code type">
+          <button data-type="qrcode" aria-pressed="true">QR code</button>
+          <button data-type="code128" aria-pressed="false">Barcode · Code 128</button>
+        </div>
+        <div class="row">
+          <select class="grow" id="templates" aria-label="Load saved template"><option value="">Saved templates</option></select>
+          <button id="save">Save template</button><button id="delete" hidden>Delete</button>
+        </div>
+        <div>
+          <div class="row between"><label for="text">Content</label><button id="import" class="link">Import text file</button></div>
+          <input hidden id="textFile" type="file" accept="text/*,.txt,.csv,.json,.xml,.md">
+          <textarea id="text" spellcheck="false" placeholder="Enter text or a URL"></textarea>
+          <div class="row between"><small>Insert local date &amp; time</small><label><input type="checkbox" id="expand" checked> Use variables</label></div>
+          <div class="chips" id="tokens"></div>
+          <details class="hint"><summary>Date formats</summary>Use <code>{date}</code> for YYYY-MM-DD or <code>{time}</code> for HH:MM:SS. Shortcuts: <code>%Y %m %d %H %M %S %F %T</code> and <code>%%</code> for %. Turn off variables for literal text, including percent-encoded URLs.</details>
+        </div>
+        <div class="rules">
+          <div class="row between"><span class="label">Custom variables</span><button class="link" id="add">+ Add variable</button></div>
+          <div id="variables"></div>
+          <small>Enclose variable names in braces. Values are saved with the template.</small>
+        </div>
+        <div><div class="row between"><span class="label">Resolved text</span><small>Local time · live</small></div><pre id="resolved"></pre></div>
+        <p id="createError" class="error" role="alert" hidden></p>
+        <button id="generate" class="primary">Generate code</button>
+      </div>
+      <div class="card stack" id="output">
+        <div class="row between"><h2>Generated code</h2><span class="badge" id="format"></span></div>
+        <div class="stage" id="stage"><p>Generate a code to see it here.</p></div>
+        <pre class="payload" id="encoded" hidden></pre>
+        <div class="actions"><button id="download" disabled>Download PNG</button><button id="copy" disabled>Copy text</button></div>
+        <small id="stamp" aria-live="polite">Generate to capture the current date and time.</small>
+      </div>
+    </div>
+  </section>
+  <section id="scan" hidden>
+    <h1>Scan a code</h1><p>Choose an image or point your camera at a QR code or barcode.</p>
+    <div class="grid">
+      <div class="card stack">
+        <div class="actions"><button id="choose">Choose image</button><button id="camera" class="primary">Start camera</button></div>
+        <input hidden type="file" id="imageFile" accept="image/*">
+        <video id="video" muted playsinline hidden></video>
+        <div class="stage" id="scanHint"><p>Keep the entire code in view,<br>including the clear space around it.</p></div>
+        <p id="scanStatus" role="status"></p>
+      </div>
+      <div class="card stack"><div class="row between"><h2>Scan result</h2><span id="scanFormat" class="badge" hidden></span></div>
+        <pre class="payload" id="result">No code scanned yet.</pre>
+        <div class="actions"><button id="copyResult" disabled>Copy text</button><button id="reuse" disabled>Use in Create</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="history" hidden>
+    <h1>History</h1><p>The last 50 generated and scanned codes on this browser.</p>
+    <div class="card stack" id="historyCard">
+      <div class="row between"><label><input id="remember" type="checkbox"> Save history</label><button id="clear">Clear history</button></div>
+      <div id="entries"></div>
+    </div>
+  </section>
+  <footer>Processed on this device · Templates and history stay in this browser</footer>
+</main>
+<div id="notice" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pages = document.querySelectorAll('[data-page]');
+const types = document.querySelectorAll('[data-type]');
+const names = {qrcode:'QR code', code128:'Code 128'};
+let type = 'qrcode';
+let noticeTimer;
+function notice(message) {
+  $('notice').textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $('notice').textContent = '', 3000);
+}
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('codeDesk.' + key)) ?? fallback; }
+  catch { $('storageWarning').hidden = false; return fallback; }
+}
+function store(key, value) {
+  try { localStorage.setItem('codeDesk.' + key, JSON.stringify(value)); }
+  catch { $('storageWarning').hidden = false; }
+}
+const templates = load('templates', []);
+const entries = load('history', []);
+$('remember').checked = load('remember', true);
+$('remember').onchange = () => store('remember', $('remember').checked);
+function record(action, format, text) {
+  if (!$('remember').checked) return;
+  entries.unshift({action, format, text, at:Date.now()});
+  entries.splice(50);
+  store('history', entries);
+}
+function show(page) {
+  if (page !== 'scan') stopCamera();
+  for (const button of pages) {
+    const active = button.dataset.page === page;
+    button.setAttribute('aria-pressed', active);
+    $(button.dataset.page).hidden = !active;
+  }
+  if (page === 'history') renderHistory();
+  window.scrollTo(0, 0);
+}
+for (const button of pages) button.onclick = () => show(button.dataset.page);
+function resetOutput() {
+  $('createError').hidden = true;
+  if ($('download').disabled) return;
+  $('stage').textContent = 'Generate a code to see it here.';
+  $('format').textContent = '';
+  $('encoded').hidden = true;
+  $('download').disabled = $('copy').disabled = true;
+  $('stamp').textContent = 'Generate to capture the current date and time.';
+}
+function setType(value) {
+  resetOutput();
+  type = value;
+  for (const button of types) button.setAttribute('aria-pressed', button.dataset.type === value);
+}
+for (const button of types) button.onclick = () => setType(button.dataset.type);
+function button(label, handler) {
+  const el = document.createElement('button');
+  el.textContent = label;
+  el.onclick = handler;
+  return el;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); notice('Text copied'); }
+  catch { notice('Clipboard unavailable. Select the text to copy it.'); }
+}
+function renderHistory() {
+  $('entries').replaceChildren();
+  $('clear').disabled = !entries.length;
+  if (!entries.length) $('entries').textContent = 'No saved codes yet.';
+  entries.forEach((item, index) => {
+    const article = document.createElement('article');
+    const meta = document.createElement('small');
+    meta.textContent = `${item.action} · ${item.format} · ${new Date(item.at).toLocaleString()}`;
+    const text = document.createElement('pre');
+    text.className = 'payload';
+    text.textContent = item.text;
+    const controls = document.createElement('div');
+    controls.className = 'row';
+    controls.append(button('Copy', () => copyText(item.text)), button('Use in Create', () => reuse(item.text, item.format)), button('Remove', () => {
+      entries.splice(index, 1);
+      store('history', entries);
+      renderHistory();
+    }));
+    article.append(meta, text, controls);
+    $('entries').append(article);
+  });
+}
+$('clear').onclick = () => {
+  if (!confirm('Delete all saved history?')) return;
+  entries.length = 0;
+  store('history', entries);
+  renderHistory();
+};
+
+const shortcuts = {Y:'year', m:'month', d:'day', H:'hour', M:'minute', S:'second', F:'date', T:'time'};
+function localFields(now) {
+  const pad = value => String(value).padStart(2, '0');
+  const year = String(now.getFullYear()).padStart(4, '0');
+  const month = pad(now.getMonth()+1), day = pad(now.getDate());
+  const hour = pad(now.getHours()), minute = pad(now.getMinutes()), second = pad(now.getSeconds());
+  return {year, month, day, hour, minute, second, date:`${year}-${month}-${day}`, time:`${hour}:${minute}:${second}`};
+}
+function insert(name) {
+  const field = $('text');
+  field.setRangeText(`{${name}}`, field.selectionStart, field.selectionEnd, 'end');
+  field.focus();
+  $('expand').checked = true;
+  resetOutput();
+  update();
+}
+for (const name of Object.values(shortcuts)) $('tokens').append(button(`{${name}}`, () => insert(name)));
+function addVariable(name = '', value = '') {
+  const row = document.createElement('div');
+  row.className = 'vars';
+  const key = document.createElement('input'), data = document.createElement('input');
+  key.placeholder = 'Name';
+  data.placeholder = 'Value';
+  key.setAttribute('aria-label', 'Variable name');
+  data.setAttribute('aria-label', 'Variable value');
+  key.value = name;
+  data.value = value;
+  const use = button('{}', () => { if (key.value.trim()) insert(key.value.trim()); else key.focus(); });
+  use.title = 'Insert variable';
+  const remove = button('×', () => { row.remove(); resetOutput(); update(); });
+  remove.title = 'Remove variable';
+  row.append(key, data, use, remove);
+  $('variables').append(row);
+  return key;
+}
+$('add').onclick = () => addVariable().focus();
+function variables() {
+  const fields = new Map();
+  for (const row of $('variables').children) {
+    const name = row.children[0].value.trim();
+    const value = row.children[1].value;
+    if (!name && !value) continue;
+    if (!/^[a-zA-Z_]\w*$/.test(name)) throw Error('Use letters, digits and underscores for names. Start with a letter or underscore.');
+    if (fields.has(name) || Object.values(shortcuts).includes(name)) throw Error(`Variable name already in use: ${name}`);
+    fields.set(name, value);
+  }
+  return fields;
+}
+function resolve(now) {
+  const raw = $('text').value;
+  if (!$('expand').checked) return raw;
+  const fields = new Map([...Object.entries(localFields(now)), ...variables()]);
+  return raw.replace(/\{([A-Za-z_]\w*)\}|%([YmdHMSFT%])/g, (_, name, token) => {
+    if (token === '%') return '%';
+    const key = name ?? shortcuts[token];
+    if (!fields.has(key)) throw Error(`Define {${key}} or turn off variables for literal text.`);
+    return fields.get(key);
+  });
+}
+function update() {
+  try { $('resolved').textContent = resolve(new Date()); $('resolved').className = ''; }
+  catch (error) { $('resolved').textContent = error.message; $('resolved').className = 'error'; }
+}
+$('create').oninput = () => { resetOutput(); update(); };
+setInterval(() => { if (!$('create').hidden && $('expand').checked) update(); }, 1000);
+function refreshTemplates(selected = '') {
+  $('templates').replaceChildren(new Option('Saved templates', ''));
+  for (const item of templates) $('templates').add(new Option(item.name, item.name));
+  $('templates').value = selected;
+  $('delete').hidden = !selected;
+}
+function apply(item) {
+  setType(item.type);
+  $('text').value = item.text;
+  $('expand').checked = item.expand;
+  $('variables').replaceChildren();
+  for (const pair of item.vars) addVariable(...pair);
+  refreshTemplates(item.name);
+  $('createError').hidden = true;
+  update();
+}
+$('templates').onchange = () => {
+  const item = templates.find(t => t.name === $('templates').value);
+  if (item) apply(item);
+  else $('delete').hidden = true;
+};
+$('save').onclick = () => {
+  let vars;
+  try { vars = [...variables()]; } catch (error) { notice(error.message); return; }
+  const name = prompt('Template name', $('templates').value)?.trim();
+  if (!name) return;
+  const index = templates.findIndex(t => t.name === name);
+  if (index >= 0 && !confirm(`Replace “${name}”?`)) return;
+  const item = {name, type, text:$('text').value, expand:$('expand').checked, vars};
+  if (index >= 0) templates[index] = item;
+  else templates.push(item);
+  store('templates', templates);
+  refreshTemplates(name);
+  notice('Template saved');
+};
+$('delete').onclick = () => {
+  const index = templates.findIndex(t => t.name === $('templates').value);
+  if (index < 0 || !confirm(`Delete “${templates[index].name}”?`)) return;
+  templates.splice(index, 1);
+  store('templates', templates);
+  refreshTemplates();
+};
+$('import').onclick = () => $('textFile').click();
+$('textFile').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > 65536) return notice('Choose a text file smaller than 64 KB.');
+  try {
+    $('text').value = await file.text();
+    $('expand').checked = false;
+    refreshTemplates();
+    resetOutput();
+    update();
+    notice('Text imported. Enable variables to use a template.');
+  } catch { notice('Could not read this file.'); }
+};
+function generate() {
+  const now = new Date();
+  try {
+    const text = resolve(now);
+    if (!text) throw Error('Enter some text first.');
+    const qr = type === 'qrcode';
+    if (!qr && /[^\x20-\x7e]/.test(text)) throw Error('Use printable ASCII without line breaks for Code 128, or choose QR code.');
+    if (!qr && text.length > 100) throw Error('Use 100 characters or fewer for this barcode, or choose QR code.');
+    if (!window.bwipjs) throw Error('The generator did not load. Check your connection and reload.');
+    const canvas = document.createElement('canvas');
+    canvas.className = qr ? 'qr' : 'barcode';
+    try {
+      bwipjs.toCanvas(canvas, {bcid:type, text, scale:qr ? 8 : 3, backgroundcolor:'FFFFFF', padding:qr ? 10 : 14, ...(qr ? {eclevel:'M'} : {height:22})});
+    } catch { throw Error('Could not encode this text. Try a shorter value or a different format.'); }
+    $('stage').replaceChildren(canvas);
+    $('format').textContent = names[type];
+    $('encoded').hidden = false;
+    $('encoded').textContent = text;
+    $('stamp').textContent = `Captured ${now.toLocaleString()} · Generate again to refresh.`;
+    $('download').disabled = $('copy').disabled = false;
+    $('copy').onclick = () => copyText(text);
+    $('download').onclick = () => {
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL();
+      link.download = `${qr ? 'qr' : 'barcode'}-${now.getTime()}.png`;
+      link.click();
+    };
+    $('createError').hidden = true;
+    record('Created', names[type], text);
+    if (matchMedia('(max-width:780px)').matches) $('output').scrollIntoView({block:'nearest'});
+  } catch (error) {
+    $('createError').textContent = error.message;
+    $('createError').hidden = false;
+  }
+}
+$('generate').onclick = generate;
+function reuse(text, format) {
+  apply({text, type:format === names.code128 ? 'code128' : 'qrcode', expand:false, vars:[]});
+  show('create');
+  generate();
+}
+
+const formats = ['Aztec','Codabar','Code 39','Code 93','Code 128','Data Matrix','EAN-8','EAN-13','ITF','MaxiCode','PDF417','QR code','RSS 14','RSS Expanded','UPC-A','UPC-E','UPC extension'];
+let stream, timer, session = 0, reader;
+function stopCamera() {
+  session++;
+  clearTimeout(timer);
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  $('video').srcObject = null;
+  $('video').hidden = true;
+  $('scanHint').hidden = false;
+  $('camera').textContent = 'Start camera';
+  $('scanStatus').textContent = '';
+}
+function beginScan() {
+  stopCamera();
+  $('result').textContent = 'Waiting for a code…';
+  $('scanFormat').hidden = $('copyResult').disabled = $('reuse').disabled = true;
+  if (!window.ZXingBrowser) {
+    $('scanStatus').textContent = 'Scanner did not load. Check your connection and reload.';
+    return false;
+  }
+  reader = new ZXingBrowser.BrowserMultiFormatReader();
+  return true;
+}
+function found(result) {
+  stopCamera();
+  const text = result.getText();
+  const format = formats[result.getBarcodeFormat()] ?? 'Barcode';
+  $('scanFormat').textContent = format;
+  $('scanFormat').hidden = $('copyResult').disabled = $('reuse').disabled = false;
+  $('result').textContent = text;
+  $('scanStatus').textContent = 'Code detected.';
+  $('copyResult').onclick = () => copyText(text);
+  $('reuse').onclick = () => reuse(text, format);
+  record('Scanned', format, text);
+}
+const frame = document.createElement('canvas');
+const ctx = frame.getContext('2d', {willReadFrequently:true});
+function decode(source, width, height, limit) {
+  const scale = Math.min(1, limit / Math.max(width, height));
+  frame.width = Math.round(width * scale);
+  frame.height = Math.round(height * scale);
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, frame.width, frame.height);
+  ctx.drawImage(source, 0, 0, frame.width, frame.height);
+  return reader.decodeFromCanvas(frame);
+}
+$('choose').onclick = () => $('imageFile').click();
+$('imageFile').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || !beginScan()) return;
+  const id = session;
+  $('scanStatus').textContent = 'Reading image…';
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+    if (id !== session) return;
+    found(decode(image, image.naturalWidth, image.naturalHeight, 3000));
+  } catch {
+    if (id === session) $('scanStatus').textContent = 'Could not read a code. Try a clearer image with a margin around the code.';
+  } finally { URL.revokeObjectURL(image.src); }
+};
+$('camera').onclick = async () => {
+  if (stream || !$('video').hidden) return stopCamera();
+  if (!beginScan()) return;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $('scanStatus').textContent = 'Camera access requires HTTPS and a supported browser. You can still choose an image.';
+    return;
+  }
+  const id = session;
+  const video = $('video');
+  $('camera').textContent = 'Stop camera';
+  video.hidden = false;
+  $('scanHint').hidden = true;
+  $('scanStatus').textContent = 'Waiting for camera access…';
+  try {
+    const media = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}}, audio:false});
+    if (id !== session) { media.getTracks().forEach(track => track.stop()); return; }
+    stream = media;
+    video.srcObject = stream;
+    await video.play();
+    if (id !== session) return;
+    $('scanStatus').textContent = 'Scanning… Keep the code centered and steady.';
+    function scanFrame() {
+      if (id !== session) return;
+      if (video.readyState >= 2) {
+        let result;
+        try { result = decode(video, video.videoWidth, video.videoHeight, 1280); }
+        catch { /* No readable code in this frame. */ }
+        if (result) return found(result);
+      }
+      timer = setTimeout(scanFrame, 180);
+    }
+    scanFrame();
+  } catch {
+    if (id !== session) return;
+    stopCamera();
+    $('scanStatus').textContent = 'Camera unavailable. Check camera permissions or choose an image.';
+  }
+};
+window.addEventListener('pagehide', stopCamera);
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('video').hidden) stopCamera(); });
+refreshTemplates();
+update();
+</script>
+</body>
+</html>
