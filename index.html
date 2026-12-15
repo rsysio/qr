@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Code Desk · QR &amp; Barcode</title>
+<title>Code Desk · Rad Systems</title>
+<link rel="icon" type="image/png" href="https://rsys.io/logo.png">
 <script defer src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-:root{--ink:#162f32;--muted:#54696d;--line:#d8e2e1;--accent:#006c60;--mint:#e2f5ee;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
-body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-header{background:white;border-bottom:1px solid var(--line)}
+:root{--ink:#172c3b;--muted:#506576;--line:#d5e0e8;--accent:#14688f;--tint:#e2f3fc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:#f3f7fa;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:white;border-top:3px solid #348cb2;border-bottom:1px solid var(--line)}
 .wrap{max-width:1100px;margin:auto;padding:0 24px}
 header .wrap,.row,.actions,nav,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header .wrap,.between{justify-content:space-between}
 header .wrap{min-height:76px;padding-block:12px}
 .brand{font-size:21px;letter-spacing:-.8px;font-weight:760}
-.brand svg{background:var(--accent);padding:8px;border-radius:11px;width:40px;height:40px}
-nav,.switch{display:flex;gap:4px;background:#f0f4f3;border-radius:12px;padding:4px}
+.brand img{display:block;object-fit:contain}
+nav,.switch{display:flex;gap:4px;background:#eef3f7;border-radius:12px;padding:4px}
 button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:10px 12px;min-width:0;max-width:100%}
 button{cursor:pointer;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
-button:hover:not(:disabled){background:#eff7f4;border-color:#a4c3ba}
+button:hover:not(:disabled){background:#edf6fc;border-color:#92bad0}
 button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #60c9b2;outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 nav button,.switch button{background:none;border-color:transparent;color:var(--muted);padding:8px 18px;flex:1;white-space:nowrap}
 nav [aria-pressed=true],.switch [aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #203c3920}
 svg{width:18px;height:18px;flex:none}
@@ -41,23 +42,23 @@ summary{cursor:pointer}
 summary:hover,.link{color:var(--accent)}
 .link{padding:5px;background:transparent;border-color:transparent;font-size:13px}
 .primary{background:var(--accent);color:white;border-color:transparent;padding:12px 18px}
-.primary:hover:not(:disabled){background:#005349}
+.primary:hover:not(:disabled){background:#104e70}
 .grow,.actions button{flex:1}
 textarea{display:block;width:100%;resize:vertical;min-height:112px;margin:6px 0;font:15px/1.65 var(--mono)}
 code,pre{font:14px/1.6 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;margin:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.chips button,.badge{font:13px var(--mono);background:var(--mint);border:none;color:#005b50;padding:7px 9px;border-radius:7px}
+.chips button,.badge{font:13px var(--mono);background:var(--tint);border:none;color:var(--accent);padding:7px 9px;border-radius:7px}
 .badge{font:600 12px system-ui}
 .rules{border-block:1px solid var(--line);padding:15px 0}
 .vars{display:grid;grid-template-columns:1fr 1.3fr auto auto;gap:6px;margin:9px 0}
 .vars input{width:100%;font:14px var(--mono)}
 .vars button{padding:7px}
 #templates{width:100px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background-color:#f3f7f6;background-image:radial-gradient(#cfddda .85px,transparent .9px);background-size:14px 14px;border-radius:13px;min-height:320px;padding:22px;text-align:center;overflow:hidden}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background-color:#f3f7fa;background-image:radial-gradient(#cbdce7 .85px,transparent .9px);background-size:14px 14px;border-radius:13px;min-height:320px;padding:22px;text-align:center;overflow:hidden}
 canvas{display:block;max-width:100%;height:auto;box-shadow:0 4px 16px #1d3e3910;border-radius:4px;image-rendering:pixelated}
 canvas.qr{width:260px}
 video{width:100%;max-height:440px;background:#102729;border-radius:12px}
-.payload{background:#f4f7f6;max-height:220px;overflow:auto;padding:13px;border-radius:9px;user-select:all}
+.payload{background:#f3f7fa;max-height:220px;overflow:auto;padding:13px;border-radius:9px;user-select:all}
 .error{color:#a73328;font-size:14px;overflow-wrap:anywhere}
 footer{padding:4px 0 30px;text-align:center;color:var(--muted);font-size:13px}
 #historyCard{margin:26px 0}
@@ -66,18 +67,42 @@ article:last-child{padding-bottom:0}
 #notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:10px;background:var(--ink);color:white;padding:11px 20px;width:max-content;max-width:90vw;pointer-events:none}
 #notice:empty{display:none}
 #storageWarning{margin-top:15px}
+.theme{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
+.theme input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+:root.dark{
+  color-scheme:dark;
+  --ink:#f5f5f6;--muted:#c3c4c9;--line:#57585f;--accent:#8cd6fa;--tint:#203f54;
+  --inset:#1b1c20;--panel:#2b2c31;--control:#393a41;
+}
+.dark body{background:#131417}
+.dark header{background:#212226}
+.dark .card{background:var(--panel);box-shadow:0 4px 14px #0003}
+.dark :is(nav,.switch,.payload,input,textarea,select){background:var(--inset)}
+.dark :is(input,textarea,select){border-color:#71727b}
+.dark ::placeholder{color:#a8a9b1}
+.dark button:not(.link,[aria-pressed],.primary,.chips button){background:var(--control)}
+.dark [aria-pressed=true]{background:#44454d}
+
+.dark button:hover:not(:disabled){background:#50515a;border-color:#90919a}
+.dark .primary{color:#102b3b}
+.dark .primary:hover:not(:disabled){background:#b2e5ff}
+.dark .stage{background-color:var(--inset);background-image:radial-gradient(#414249 .85px,transparent .9px)}
+.dark .error{color:#ffa59b}
+.dark #notice{color:var(--inset)}
+@media(max-width:720px){header nav{width:100%;order:1}}
 @media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 15px}.card{padding:17px}h1{margin-top:26px}.stage{min-height:240px}input,textarea,select,.vars input{font-size:16px}}
-@media(max-width:570px){header .wrap{justify-content:center}nav{width:100%}nav button,.switch button{padding:8px 6px}.vars{grid-template-columns:1fr 1fr auto auto}.vars input{padding:8px}.actions button{padding-inline:7px}}
+@media(max-width:570px){nav button,.switch button{padding:8px 6px}.vars{grid-template-columns:1fr 1fr auto auto}.vars input{padding:8px}.actions button{padding-inline:7px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" aria-hidden="true"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 13v5h4v4m4-10v4m0 3v4m-10-1h3"/></svg>Code Desk</div>
+  <div class="brand"><img src="https://rsys.io/logo.png" alt="Rad Systems" width="46" height="46">Code Desk</div>
   <nav aria-label="Tools">
     <button data-page="create" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16"/></svg>Create</button>
     <button data-page="scan" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20"/></svg>Scan</button>
     <button data-page="history" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-7L3 8m0-6v6h6m3-1v6l4 2"/></svg>History</button>
   </nav>
+  <label class="theme"><input id="darkMode" type="checkbox"> Dark mode</label>
 </div></header>
 <main class="wrap">
   <p id="storageWarning" class="error" role="alert" hidden>Browser storage unavailable or full. Changes may only last for this session.</p>
@@ -166,6 +191,13 @@ function store(key, value) {
   try { localStorage.setItem('codeDesk.' + key, JSON.stringify(value)); }
   catch { $('storageWarning').hidden = false; }
 }
+const themeToggle = $('darkMode');
+themeToggle.checked = load('darkMode', true);
+document.documentElement.classList.toggle('dark', themeToggle.checked);
+themeToggle.onchange = () => {
+  document.documentElement.classList.toggle('dark', themeToggle.checked);
+  store('darkMode', themeToggle.checked);
+};
 const templates = load('templates', []);
 const entries = load('history', []);
 $('remember').checked = load('remember', true);
